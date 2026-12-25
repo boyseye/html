@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI로 웹사이트 만들기 | 실습 가이드</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #192641;
+    --muted: #475872;
+    --blue: #243da2;
+    --line: #c9d4e9;
+    --paper: #f3f6ff;
+    --white: #fff;
+    --yellow: #ffda75;
+    --display: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 1rem/1.75 var(--display); color: var(--ink); background: var(--white); word-break: keep-all; overflow-wrap: anywhere; }
+  a { color: var(--blue); text-underline-offset: .2em; }
+  button, input { font: inherit; }
+  :focus-visible { outline: 3px solid #9c5700; outline-offset: 4px; }
+  .skip { position: absolute; left: 1rem; top: .5rem; padding: .5rem 1rem; background: white; transform: translateY(-160%); }
+  .skip:focus { transform: none; }
+  .wrap { width: min(71rem, calc(100% - 3rem)); margin-inline: auto; }
+  .masthead { border-bottom: 1px solid var(--line); background: var(--paper); }
+  .masthead .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4rem; }
+  .brand { font-weight: 800; letter-spacing: -.035em; }
+  .masthead a { font-size: .9rem; }
+  .hero {
+    background-color: var(--paper);
+    background-image: linear-gradient(#243da20b 1px, transparent 1px), linear-gradient(90deg, #243da20b 1px, transparent 1px);
+    background-size: 24px 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(1.5rem, 6vw, 5rem); align-items: center; padding-block: clamp(3rem, 8vw, 7rem); }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { line-height: 1.22; letter-spacing: -.045em; }
+  h1 { font-size: clamp(2.65rem, 6.5vw, 5.15rem); font-weight: 900; }
+  h2 { font-size: clamp(1.8rem, 4vw, 2.7rem); }
+  h3 { font-size: 1.23rem; }
+  .hero p { max-width: 35rem; margin-block: 1.15rem 1.6rem; color: var(--muted); font-size: 1.12rem; }
+  .primary { display: inline-block; background: var(--blue); color: white; padding: .65rem 1rem; border-radius: .45rem; text-decoration: none; font-weight: 750; }
+  .route { background: var(--blue); color: white; padding: 1.4rem clamp(1rem, 3vw, 1.75rem); border-radius: .8rem; box-shadow: .45rem .45rem 0 var(--yellow); }
+  .route h2 { font-size: 1rem; letter-spacing: 0; }
+  .route ol { padding: 0; margin: .55rem 0 0; list-style: none; }
+  .route a { color: white; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .5rem; padding-block: .52rem; border-top: 1px solid #ffffff56; text-decoration: none; }
+  .route a:hover { text-decoration: underline; }
+  .route a:focus-visible { outline-color: var(--yellow); }
+  .route b { color: var(--yellow); font-variant-numeric: tabular-nums; }
+  main.wrap { display: grid; grid-template-columns: minmax(10rem, .8fr) minmax(0, 3fr); gap: clamp(2rem, 6vw, 5rem); padding-block: 3rem 4rem; }
+  .contents { align-self: start; position: sticky; top: 1.5rem; }
+  .contents a { display: block; text-decoration: none; padding-block: .35rem; }
+  .contents a:hover { text-decoration: underline; }
+  .contents p { margin-bottom: .6rem; font-weight: 800; }
+  section { scroll-margin-top: 1.5rem; }
+  .lesson { padding-block: 2.1rem 2.5rem; border-top: 1px solid var(--line); }
+  .intro { padding-bottom: 2.15rem; }
+  .intro p, .lesson > p, .project > p { margin-top: .75rem; }
+  .step { display: block; color: var(--blue); font-weight: 800; margin-bottom: .55rem; font-size: .88rem; }
+  .example { margin-top: 1.15rem; padding: 1rem 1.2rem; border-left: 4px solid var(--blue); background: var(--paper); }
+  .example p { margin-top: .4rem; }
+  .prompt { margin-top: 1.2rem; border: 1px solid var(--line); border-radius: .65rem; }
+  .prompt-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .55rem .9rem; border-bottom: 1px solid var(--line); }
+  .prompt-head h3 { font-size: 1rem; letter-spacing: 0; }
+  .copy { border: 1px solid var(--line); background: white; color: var(--blue); padding: .2rem .7rem; border-radius: .35rem; cursor: pointer; font-size: .9rem; font-weight: 700; }
+  .copy:hover { background: var(--paper); }
+  .prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; padding: .9rem; margin: 0; background: #fbfcff; border-radius: 0 0 .65rem .65rem; }
+  .copy-status { padding-inline: .9rem; margin: 0; font-size: .875rem; color: var(--blue); }
+  .copy-status:not(:empty) { padding-bottom: .65rem; }
+  .gate { color: var(--muted); }
+  .gate strong { color: var(--ink); }
+  .color-samples { display: flex; flex-wrap: wrap; gap: .4rem 1rem; list-style: none; padding: 0; margin: .75rem 0 0; font-size: .9rem; }
+  .color-samples li { display: flex; align-items: center; gap: .45rem; }
+  .swatch { width: 1em; height: 1em; border-radius: 50%; border: 1px solid #19264135; background: var(--swatch); }
+  .project { padding: clamp(1rem, 3vw, 1.8rem); background: var(--paper); border: 1px solid var(--line); border-radius: .8rem; }
+  .project ul { list-style: none; padding: 0; margin-bottom: 0; }
+  .project li + li { margin-top: .5rem; }
+  .project label { display: inline-flex; align-items: baseline; gap: .55rem; cursor: pointer; }
+  input[type="checkbox"] { accent-color: var(--blue); margin: 0; flex: none; }
+  code { font-size: .94em; }
+  footer { background: var(--paper); border-top: 1px solid var(--line); padding-block: 1.2rem; }
+  @media (max-width: 730px) {
+    .wrap { width: calc(100% - 2rem); }
+    .hero .wrap, main.wrap { grid-template-columns: minmax(0, 1fr); }
+    .contents { display: none; }
+    .route { max-width: 28rem; margin-right: .45rem; }
+  }
+  @media print {
+    .masthead, .route, .primary, .contents, .copy, footer, .skip { display: none; }
+    .hero, .example, .project { background: white; }
+    .hero .wrap, main.wrap { display: block; padding-block: 1rem; }
+    h1 { font-size: 2.5rem; }
+    h2, h3 { break-after: avoid; }
+    .prompt { break-inside: avoid; }
+  }
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="masthead">
+  <div class="wrap">
+    <span class="brand">웹사이트 제작 실습</span>
+    <a href="#checklist">완성 체크리스트</a>
+  </div>
+</header>
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>AI로 웹사이트<br>만들기</h1>
+      <p>아이디어 한 줄에서 시작해 사용자 동선과 UI를 설계하고, 브라우저에서 실행되는 사이트를 만듭니다. 동네 서점 행사 페이지를 예제로 따라 해 보세요.</p>
+      <a class="primary" href="#planning">서비스 기획부터 시작하기</a>
+    </div>
+    <nav class="route" aria-label="실습 순서">
+      <h2>실습 순서</h2>
+      <ol>
+        <li><a href="#planning"><b>01</b>서비스 기획</a></li>
+        <li><a href="#flow"><b>02</b>사용자 동선과 와이어프레임</a></li>
+        <li><a href="#design"><b>03</b>UI 디자인</a></li>
+        <li><a href="#build"><b>04</b>사이트 구현</a></li>
+        <li><a href="#review"><b>05</b>검증과 배포</a></li>
+      </ol>
+    </nav>
+  </div>
+</div>
+
+<main class="wrap" id="main" tabindex="-1">
+  <nav class="contents" aria-label="본문 목차">
+    <p>본문 목차</p>
+    <a href="#start">실습 준비</a>
+    <a href="#planning">01 서비스 기획</a>
+    <a href="#flow">02 사용자 동선</a>
+    <a href="#design">03 UI 디자인</a>
+    <a href="#build">04 사이트 구현</a>
+    <a href="#review">05 검증과 배포</a>
+    <a href="#checklist">완성 체크리스트</a>
+  </nav>
+  <div>
+    <section class="intro" id="start">
+      <h2>아이디어 한 줄을 준비하세요</h2>
+      <p>“누가 어떤 상황에서 무엇을 할 수 있게 돕고 싶은가?”를 한 문장으로 적으세요. AI 채팅 도구, 코드 편집기, 브라우저를 준비하면 시작할 수 있습니다. 화면 초안은 종이에 그리거나 디자인 도구에서 만들어도 됩니다.</p>
+      <p>아래 프롬프트에서 대괄호 부분을 내 프로젝트 내용으로 바꾸세요. 단계마다 AI 결과를 직접 읽고 수정한 뒤, 확정한 결과를 다음 프롬프트에 붙여 넣으세요.</p>
+    </section>
+
+    <section class="lesson" id="planning">
+      <span class="step">1단계</span>
+      <h2>서비스 기획</h2>
+      <p>대상 사용자와 해결할 문제를 한 문장씩 적습니다. 성공을 확인할 수 있는 사용자 행동을 하나 고르고, 첫 버전(MVP)에 필요한 기능의 범위를 정합니다.</p>
+      <div class="example">
+        <h3>실습 예제 · 동네 서점의 독서 모임</h3>
+        <p>퇴근 후 모임을 찾는 주민이 휴대폰에서 행사 시간과 장소를 확인하고 신청 페이지를 엽니다. 첫 버전에는 행사 상세 정보와 외부 신청 링크를 넣습니다.</p>
+      </div>
+      <div class="prompt">
+        <div class="prompt-head"><h3>기획 프롬프트</h3><button type="button" class="copy" hidden aria-label="기획 프롬프트 복사">복사</button></div>
+        <pre>너는 서비스 기획자야. 아이디어는 [사이트 아이디어]야.
+대상 사용자, 사용자가 겪는 문제, 사이트에서 가장 먼저 완료해야 할 행동을 정리해 줘.
+첫 버전에 필요한 기능과 이후에 추가할 기능을 나누고, 완료 기준을 관찰 가능한 행동으로 써 줘.
+확인이 필요한 가정과 질문을 마지막에 적어 줘.</pre>
+        <p class="copy-status" role="status"></p>
+      </div>
+      <p class="gate"><strong>산출물</strong> 한 페이지 기획서 · <strong>확인 기준</strong> 누구를 도와 어떤 행동을 완료하게 할지 설명할 수 있습니다.</p>
+    </section>
+
+    <section class="lesson" id="flow">
+      <span class="step">2단계</span>
+      <h2>사용자 동선과 와이어프레임</h2>
+      <p>사용자가 사이트에 들어와 핵심 행동을 마치는 순서를 적습니다. 와이어프레임은 화면의 정보와 버튼 위치를 보여 주는 배치도입니다. 휴대폰 화면부터 그리면 어떤 정보를 먼저 보여 줄지 결정하기 쉽습니다.</p>
+      <div class="example">
+        <h3>예제 동선</h3>
+        <p>공유 링크 열기 → 행사 제목과 일시 읽기 → 장소와 참가비 확인 → <strong>신청 페이지 열기</strong></p>
+        <p>모집이 끝났다면 신청 버튼 자리에서 ‘모집이 종료되었습니다’라고 안내합니다.</p>
+      </div>
+      <div class="prompt">
+        <div class="prompt-head"><h3>동선 프롬프트</h3><button type="button" class="copy" hidden aria-label="동선 프롬프트 복사">복사</button></div>
+        <pre>기획서는 [확정한 기획서]야. 처음 방문한 사용자의 핵심 동선을 작성해 줘.
+각 단계에서 보는 정보와 누르는 버튼을 적고, 해당되는 예외 상태도 정리해 줘.
+모바일용 텍스트 와이어프레임에 정보와 버튼의 배치 순서를 보여 줘.
+데스크톱에서도 같은 정보 우선순위를 유지하는 배치안을 보여 줘.</pre>
+        <p class="copy-status" role="status"></p>
+      </div>
+      <p class="gate"><strong>산출물</strong> 사용자 동선과 모바일·데스크톱 와이어프레임 · <strong>확인 기준</strong> 사용자가 다음 행동을 어디서 시작하는지 바로 찾을 수 있습니다.</p>
+    </section>
+
+    <section class="lesson" id="design">
+      <span class="step">3단계</span>
+      <h2>UI 디자인</h2>
+      <p>실제 문구를 배치하고 색상, 글자 크기, 간격, 버튼 모양의 기준을 정합니다. 이처럼 반복해서 쓰는 디자인 값을 디자인 토큰이라고 합니다. 기본 화면에 더해 키보드 포커스, 신청 가능, 모집 종료 상태도 설계합니다.</p>
+      <div class="example">
+        <h3>예제 디자인 규칙</h3>
+        <p>행사 제목 36px, 본문 16px, 정보 묶음 사이 간격 24px을 사용합니다. 모바일에서는 일정과 신청 버튼을 한 열에 배치합니다.</p>
+        <ul class="color-samples">
+          <li><span class="swatch" style="--swatch:#f3f6ff"></span>배경 #F3F6FF</li>
+          <li><span class="swatch" style="--swatch:#192641"></span>본문 #192641</li>
+          <li><span class="swatch" style="--swatch:#243da2"></span>신청 버튼 #243DA2</li>
+        </ul>
+      </div>
+      <div class="prompt">
+        <div class="prompt-head"><h3>UI 디자인 프롬프트</h3><button type="button" class="copy" hidden aria-label="UI 디자인 프롬프트 복사">복사</button></div>
+        <pre>다음 와이어프레임을 UI 명세로 바꿔 줘. [와이어프레임과 실제 문구]
+사이트 분위기는 [원하는 느낌과 이유]야. 색상, 글자 크기, 간격의 값을 정해 줘.
+모바일과 데스크톱에서 정보 순서와 배치가 어떻게 달라지는지 적어 줘.
+링크의 기본·호버·키보드 포커스와 주요 동작의 예외 상태를 명시해 줘.
+참고 이미지가 있으면 [이미지와 참고하고 싶은 요소]를 바탕으로 적용할 디자인 원칙을 설명해 줘.</pre>
+        <p class="copy-status" role="status"></p>
+      </div>
+      <p class="gate"><strong>산출물</strong> 화면 시안과 UI 명세 · <strong>확인 기준</strong> 일시·장소·신청 버튼이 빠르게 눈에 들어오고, 글자 대비와 포커스를 확인할 수 있습니다.</p>
+    </section>
+
+    <section class="lesson" id="build">
+      <span class="step">4단계</span>
+      <h2>사이트 구현</h2>
+      <p>안내와 링크가 중심인 페이지는 HTML로 구조를 만들고 CSS로 꾸밉니다. 메뉴 열기처럼 동작이 필요할 때 JavaScript를 더하세요. 예약 내역이나 회원 정보처럼 기록을 보관해야 하는 기능에는 서버나 연결된 서비스가 필요합니다.</p>
+      <div class="example">
+        <h3>브라우저에서 실행하기</h3>
+        <p>아래 프롬프트로 만든 코드를 <code>index.html</code>로 저장해 브라우저에서 엽니다. 개발자 도구의 기기 모드에서 화면 폭을 바꿔 보고, 키보드 Tab으로 링크에 차례로 이동합니다.</p>
+      </div>
+      <div class="prompt">
+        <div class="prompt-head"><h3>구현 프롬프트</h3><button type="button" class="copy" hidden aria-label="구현 프롬프트 복사">복사</button></div>
+        <pre>다음 기획과 UI 명세를 구현해 줘. [기획서와 UI 명세]
+[만들 사이트]를 외부 라이브러리 없이 열리는 index.html 한 파일로 작성해 줘.
+서점 예제라면 행사명, 일시, 장소, 참가비, 모집 상태를 표시하고, 모집 중에는 [외부 신청 URL]을 연결해 줘.
+신청 URL이 비어 있으면 ‘신청 링크 준비 중’이라고 표시해 줘.
+시맨틱 HTML, 모바일 반응형 레이아웃, 눈에 보이는 키보드 포커스를 적용해 줘.
+파일을 여는 방법과 직접 확인할 동작을 설명해 줘.</pre>
+        <p class="copy-status" role="status"></p>
+      </div>
+      <p class="gate"><strong>산출물</strong> 브라우저에서 열리는 <code>index.html</code> · <strong>확인 기준</strong> 좁은 화면에서도 내용을 읽을 수 있고 신청 링크의 목적지가 정확합니다.</p>
+    </section>
+
+    <section class="lesson" id="review">
+      <span class="step">5단계</span>
+      <h2>검증과 배포</h2>
+      <p>모바일과 데스크톱에서 핵심 동선을 직접 수행하세요. 문제가 있으면 화면 폭, 재현 순서, 현재 결과, 기대 결과를 AI에 전달하고 수정 후 같은 순서로 확인합니다.</p>
+      <p>검증을 마친 정적 사이트는 정적 웹 호스팅에 <code>index.html</code>과 사용한 이미지 파일을 올려 공개할 수 있습니다. 발급된 주소를 시크릿 창과 휴대폰에서 열어 이미지와 실제 신청 링크를 확인하세요.</p>
+      <div class="prompt">
+        <div class="prompt-head"><h3>검증·수정 프롬프트</h3><button type="button" class="copy" hidden aria-label="검증·수정 프롬프트 복사">복사</button></div>
+        <pre>이 페이지의 핵심 사용자 행동은 [성공 기준]이야. [코드 또는 파일 경로]
+모바일 360px, 데스크톱 1280px, 키보드 조작, 모집 종료 상태를 검증할 절차를 표로 정리해 줘.
+내가 발견한 문제는 [환경, 재현 순서, 현재 결과, 기대 결과]야.
+원인을 설명하고 필요한 부분을 수정한 뒤, 직접 확인한 결과와 내가 확인할 항목을 각각 알려 줘.</pre>
+        <p class="copy-status" role="status"></p>
+      </div>
+      <p class="gate"><strong>산출물</strong> 테스트 기록과 배포 URL · <strong>확인 기준</strong> 처음 방문한 사람도 공개 주소에서 행사 정보를 찾고 신청 페이지를 열 수 있습니다.</p>
+    </section>
+
+    <section class="project" id="checklist">
+      <h2>완성 체크리스트</h2>
+      <p>내 사이트에서 직접 확인한 항목에 체크하세요.</p>
+      <ul>
+        <li><label><input type="checkbox"> 대상 사용자와 핵심 행동을 한 문장으로 설명할 수 있다.</label></li>
+        <li><label><input type="checkbox"> 작은 화면에서 가로 스크롤 없이 핵심 정보를 읽을 수 있다.</label></li>
+        <li><label><input type="checkbox"> 키보드로 링크에 이동하고 포커스 위치를 알 수 있다.</label></li>
+        <li><label><input type="checkbox"> 모집 중에는 신청 링크가 열리고 모집 종료 시 안내가 보인다.</label></li>
+        <li><label><input type="checkbox"> 공개 주소에서 문구, 이미지, 링크를 확인했다.</label></li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap"><a href="#top">맨 위로 돌아가기</a></div></footer>
+<script>
+  async function copyPrompt(prompt) {
+    const content = prompt.querySelector("pre");
+    const status = prompt.querySelector(".copy-status");
+    try {
+      await navigator.clipboard.writeText(content.textContent.trim());
+      status.textContent = "프롬프트를 복사했습니다.";
+    } catch {
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(content);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = "선택된 프롬프트를 Ctrl+C 또는 ⌘C로 복사하세요.";
+      } else {
+        status.textContent = "프롬프트의 텍스트를 직접 선택해 복사하세요.";
+      }
+    }
+  }
+
+  document.querySelectorAll(".copy").forEach((button) => {
+    button.hidden = false;
+    button.addEventListener("click", () => copyPrompt(button.closest(".prompt")));
+  });
+</script>
+</body>
+</html>
