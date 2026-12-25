@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="lakeview.ai.kr을 Cloudflare DNS에 연결하고 studyWithMe에 접속하는 방법">
+  <title>lakeview.ai.kr DNS 설정과 접속 가이드</title>
+  <style>
+    :root { color-scheme: light; --ink:#192843; --muted:#44536c; --line:#cdd7e5; --paper:#f3f6fa; --blue:#184da0; --deep:#142953; --light:#deeeff; --white:#fff; font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--paper); line-height:1.65; word-break:keep-all; }
+    main { width:min(100% - 2rem, 58rem); margin:clamp(1.4rem,5vw,3.5rem) auto 3rem; }
+    h1,h2,h3,p,figure { margin:0; }
+    h1 { margin:.45rem 0 .65rem; font-size:clamp(1.9rem,6vw,3.55rem); line-height:1.13; letter-spacing:-.048em; }
+    h2 { font-size:clamp(1.38rem,3.1vw,1.82rem); letter-spacing:-.03em; }
+    h3 { font-size:1.03rem; }
+    header { border-top:4px solid var(--blue); padding:1.15rem 0 0; }
+    header p, article p, li { color:var(--muted); }
+    .hostname { color:var(--blue); font-weight:750; }
+    a { color:var(--blue); text-underline-offset:.2em; }
+    a:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
+    nav { display:flex; flex-wrap:wrap; gap:.45rem 1.1rem; margin-top:1rem; font-weight:700; }
+    .diagram { margin-top:1.35rem; padding:clamp(.85rem,3vw,1.35rem); border-radius:1rem .3rem 1rem .3rem; background:var(--deep); color:var(--white); }
+    .diagram figcaption { font-weight:750; margin-bottom:.5rem; }
+    .diagram ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.25rem 1.3rem; list-style:none; margin:0; padding:0; }
+    .diagram li { position:relative; display:flex; flex-direction:column; justify-content:center; padding:.46rem .55rem; border:1px solid #7790bd; border-radius:.45rem; background:#203967; color:var(--white); overflow-wrap:anywhere; }
+    .diagram li:not(:last-child)::after { content:"→"; color:#bad6ff; position:absolute; top:50%; left:calc(100% + .23rem); transform:translateY(-50%); font-weight:800; }
+    .diagram small { color:var(--light); }
+    section { margin-top:1.65rem; scroll-margin-top:1rem; }
+    .steps { list-style:none; padding:0; margin:.55rem 0 0; counter-reset:step; }
+    .steps li { display:grid; grid-template-columns:2rem minmax(0,1fr); gap:.45rem; border-top:1px solid var(--line); padding:.7rem .1rem; counter-increment:step; }
+    .steps li::before { content:counter(step,decimal-leading-zero); color:var(--blue); font-weight:750; font-variant-numeric:tabular-nums; }
+    .steps strong, .check strong { color:var(--ink); }
+    .check { background:var(--white); border-inline-start:3px solid var(--blue); margin-top:.6rem; padding:.7rem .9rem; }
+    pre { overflow:auto; padding:.55rem .65rem; background:#e6edf7; margin:.45rem 0 0; }
+    code { font:.86em ui-monospace,SFMono-Regular,Consolas,monospace; overflow-wrap:anywhere; }
+    pre code { overflow-wrap:normal; }
+    table { width:100%; border-collapse:collapse; margin:.55rem 0 0; }
+    th,td { text-align:left; border-bottom:1px solid var(--line); padding:.5rem .45rem; vertical-align:top; }
+    th { width:32%; }
+    td { color:var(--muted); }
+    footer { margin-top:1.3rem; border-top:1px solid var(--line); padding-top:.6rem; color:var(--muted); font-size:.84rem; }
+    footer ul { list-style:none; margin:.35rem 0 0; padding:0; display:flex; flex-wrap:wrap; gap:.25rem .85rem; }
+    @media (max-width:560px) {
+      .diagram ol { grid-template-columns:1fr; gap:.95rem; }
+      .diagram li:not(:last-child)::after { content:"↓"; top:100%; left:50%; transform:translateX(-50%); font-size:.9rem; line-height:.95rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="hostname">lakeview.ai.kr</p>
+    <h1>Cloudflare 설정과 접속 가이드</h1>
+    <p>도메인의 DNS를 Cloudflare로 옮긴 뒤, Mac mini에서 실행되는 studyWithMe를 <code>study.lakeview.ai.kr</code>에 연결합니다.</p>
+    <nav aria-label="가이드 목차"><a href="#dns">DNS 설정</a><a href="#connect">Tunnel과 접속</a><a href="#check">접속 점검</a></nav>
+  </header>
+
+  <figure class="diagram">
+    <figcaption>studyWithMe 접속 경로</figcaption>
+    <ol role="list">
+      <li><strong>사용자 브라우저</strong><small>study.lakeview.ai.kr</small></li>
+      <li><strong>Cloudflare</strong><small>DNS · HTTPS · Access 로그인</small></li>
+      <li><strong>Cloudflare Tunnel</strong><small>Mac mini의 cloudflared</small></li>
+      <li><strong>Mac mini Kubernetes</strong><small>Traefik → Flutter Web · FastAPI</small></li>
+    </ol>
+  </figure>
+
+  <section id="dns" aria-labelledby="dns-heading">
+    <h2 id="dns-heading">Cloudflare DNS 설정</h2>
+    <ol class="steps" role="list">
+      <li><div><strong>도메인 추가.</strong> Cloudflare 대시보드에서 <em>Domains → Onboard a domain</em>을 선택하고 <code>lakeview.ai.kr</code>을 입력합니다.</div></li>
+      <li><div><strong>기존 레코드 복사.</strong> 호스팅케이알 DNS 목록과 Cloudflare가 가져온 목록을 비교합니다. 기존 웹과 이메일을 쓰고 있다면 <code>A</code>, <code>AAAA</code>, <code>CNAME</code>, <code>MX</code>, <code>TXT</code> 등 필요한 레코드를 먼저 옮깁니다. 기존 DNSSEC가 활성화돼 있다면 네임서버를 바꾸기 전에 등록업체에서 이전 DS를 해제합니다.</div></li>
+      <li><div><strong>호스팅케이알에서 네임서버 교체.</strong> <em>도메인 관리 → lakeview.ai.kr → DNS 설정 → 네임서버 변경</em>으로 들어갑니다. 기존 네임서버를 Cloudflare가 이 도메인에 배정한 두 주소로 교체하고 저장합니다.</div></li>
+      <li><div><strong>활성화 확인.</strong> Cloudflare의 도메인 상태가 <code>Active</code>이고, 아래 조회 결과가 Cloudflare에서 안내한 주소와 일치하면 DNS 이전이 완료된 것입니다.
+        <pre><code>dig +short NS lakeview.ai.kr</code></pre>
+      </div></li>
+    </ol>
+  </section>
+
+  <section id="connect" aria-labelledby="connect-heading">
+    <h2 id="connect-heading">Cloudflare Tunnel과 접속</h2>
+    <ol class="steps" role="list">
+      <li><div><strong>운영 주소 반영.</strong> Kubernetes Ingress 호스트를 <code>study.lakeview.ai.kr</code>로 지정하고, Flutter Web의 빌드 변수 <code>WORKSPACE_API_BASE_URL</code>을 <code>https://study.lakeview.ai.kr</code>로 설정해 배포합니다.</div></li>
+      <li><div><strong>Access 허용 계정 설정.</strong> Cloudflare One의 <em>Access → Applications</em>에서 이 호스트 전체를 보호하는 Self-hosted 앱을 만들고 접속을 허용할 계정만 등록합니다. 같은 호스트의 <code>/api</code>에도 인증이 적용되도록 설정합니다.</div></li>
+      <li><div><strong>Mac mini에서 터널 연결.</strong> <em>Networking → Tunnels → Create Tunnel</em>에서 관리형 터널을 만들고 macOS용 안내에 따라 <code>cloudflared</code>를 실행합니다. 대시보드에서 터널이 <code>Healthy</code>인지 확인합니다.</div></li>
+      <li><div><strong>라우트 게시.</strong> 터널의 <em>Routes → Add route → Published application</em>에서 아래 값을 입력합니다. Cloudflare가 이 호스트를 터널로 보내는 DNS 레코드를 만듭니다.
+        <table aria-label="Cloudflare Tunnel 라우트 값">
+          <tbody>
+            <tr><th scope="row">Subdomain</th><td><code>study</code></td></tr>
+            <tr><th scope="row">Domain</th><td><code>lakeview.ai.kr</code></td></tr>
+            <tr><th scope="row">Service URL</th><td><code>http://127.0.0.1:18080</code></td></tr>
+            <tr><th scope="row">HTTP Host Header</th><td><code>study.lakeview.ai.kr</code></td></tr>
+          </tbody>
+        </table>
+      </div></li>
+      <li><div><strong>외부망에서 접속.</strong> 휴대전화 데이터망에서 <a href="https://study.lakeview.ai.kr/">study.lakeview.ai.kr</a>을 열고, 허용한 계정으로 로그인합니다. 학습방 목록을 열고 테스트 문서를 업로드해 웹과 API가 함께 동작하는지 확인합니다.</div></li>
+    </ol>
+  </section>
+
+  <section id="check" aria-labelledby="check-heading">
+    <h2 id="check-heading">접속이 안 될 때</h2>
+    <div class="check">
+      <p><strong>Mac mini 로컬 확인.</strong> 공개 호스트의 Ingress부터 확인합니다. 정상이라면 JSON 응답 <code>{"status":"ok"}</code>가 나옵니다.</p>
+      <pre><code>curl -H 'Host: study.lakeview.ai.kr' http://127.0.0.1:18080/health</code></pre>
+    </div>
+    <table aria-label="증상별 점검">
+      <tbody>
+        <tr><th scope="row">DNS 상태 Pending</th><td>등록업체에 입력한 네임서버와 Cloudflare가 배정한 주소 두 개를 대조합니다.</td></tr>
+        <tr><th scope="row">터널 오류 또는 502</th><td>Mac mini가 켜져 있는지, 터널이 Healthy인지, 로컬 서비스가 18080에서 응답하는지 확인합니다.</td></tr>
+        <tr><th scope="row">404 또는 화면만 열림</th><td>Ingress 호스트와 HTTP Host Header를 대조하고, 웹 빌드에 사용한 API 주소를 확인합니다.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <p>공식 문서</p>
+    <ul>
+      <li><a href="https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/">Cloudflare DNS 이전</a></li>
+      <li><a href="https://help.hosting.kr/hc/ko/articles/360035319952">호스팅케이알 네임서버 변경</a></li>
+      <li><a href="https://developers.cloudflare.com/tunnel/get-started/">Cloudflare Tunnel</a></li>
+      <li><a href="https://developers.cloudflare.com/tunnel/reference/origin-parameters/#httphostheader">HTTP Host Header</a></li>
+      <li><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/">Cloudflare Access</a></li>
+    </ul>
+  </footer>
+</main>
+</body>
+</html>
