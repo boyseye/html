@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>금요일 독서 모임 | 실습용 스타터</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f9f4e9; color: #25392b; font: 1rem/1.6 system-ui, sans-serif; word-break: keep-all; }
+  main { width: min(35rem, calc(100% - 2rem)); margin: 1.6rem auto; }
+  h1 { margin: .15rem 0 .6rem; font-size: clamp(1.65rem, 5vw, 2.3rem); line-height: 1.2; }
+  p, dl { margin: 0 0 .8rem; }
+  dt { font-weight: 750; }
+  dd { margin: 0; }
+  dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; padding: .7rem 0; border-block: 1px solid #aebda7; }
+  .register:not([hidden]) { display: inline-block; padding: .55rem .85rem; border-radius: .3rem; background: #254632; color: #fff; text-underline-offset: .2em; }
+  .practice { margin-top: 1rem; padding: .55rem .75rem; border: 1px dashed #879784; }
+  .practice p { margin: .3rem 0 0; font-size: .88rem; }
+  label { display: inline-flex; align-items: baseline; gap: .35rem; cursor: pointer; }
+  input { margin: 0; accent-color: #254632; }
+  :focus-visible { outline: 3px solid #874600; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <p>책장 옆 서점</p>
+  <h1>금요일 독서 모임</h1>
+  <dl>
+    <div><dt>일시</dt><dd>금요일 오후 7시</dd></div>
+    <div><dt>장소</dt><dd>책장 옆 서점</dd></div>
+    <div><dt>참가비</dt><dd>무료</dd></div>
+  </dl>
+  <div id="registration">
+    <a class="register" id="apply-link" href="#sample-form">신청 안내 열기</a>
+    <p id="closed-message" hidden>모집이 종료되었습니다.</p>
+  </div>
+  <p id="sample-form" tabindex="-1" hidden>신청 안내 화면에 도착했습니다. 실습용 화면이며 실제 신청을 받지 않습니다.</p>
+  <div class="practice">
+    <label><input id="preview-closed" type="checkbox"> 모집 종료 상태로 전환</label>
+    <p>실습용 스위치입니다. 모집 종료 상태에서 링크가 사라지는지 확인하세요.</p>
+  </div>
+</main>
+<script>
+  const applyLink = document.querySelector("#apply-link");
+  const closedMessage = document.querySelector("#closed-message");
+  const previewClosed = document.querySelector("#preview-closed");
+  const sampleForm = document.querySelector("#sample-form");
+
+  function renderRegistration() {
+    applyLink.hidden = previewClosed.checked;
+    closedMessage.hidden = !previewClosed.checked;
+    if (previewClosed.checked) sampleForm.hidden = true;
+  }
+
+  applyLink.addEventListener("click", (event) => {
+    event.preventDefault();
+    sampleForm.hidden = false;
+    sampleForm.focus();
+  });
+  previewClosed.addEventListener("change", renderRegistration);
+  renderRegistration();
+</script>
+</body>
+</html>
