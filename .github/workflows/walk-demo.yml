@@ -1,0 +1,86 @@
+name: Walk Android demo
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/walk-demo.yml'
+permissions: {}
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Prepare published APK and recording
+        shell: bash
+        run: |
+          mkdir -p distribution
+          curl --fail --location --retry 3 https://boyseye.github.io/html/walk.apk -o distribution/walk.apk
+          echo '8725eb031148a2d14b739c7b2162ae20e226f52ab93a99b155f04e6066159377  distribution/walk.apk' | sha256sum -c -
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          cat > record_demo.py <<'PYTHON'
+          """Record the installed Android app using a dedicated emulator and synthetic GPS."""
+          import re
+          import subprocess
+          import time
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = Path.cwd()
+          def adb(*args):
+              return subprocess.check_output(["adb", "-e", *args], text=True).strip()
+          def shell(*args):
+              return adb("shell", *args)
+          def tap(label=None, prefix=None):
+              for _ in range(8):
+                  shell("uiautomator", "dump", "/sdcard/window.xml")
+                  nodes = ET.fromstring(shell("cat", "/sdcard/window.xml")).iter("node")
+                  for n in nodes:
+                      text = n.get("text", "")
+                      if (label and text == label) or (prefix and text.startswith(prefix)):
+                          x1,y1,x2,y2 = map(int,re.findall(r"\d+",n.get("bounds")))
+                          shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+                          return
+                  time.sleep(.3)
+              raise RuntimeError(f"Missing app control: {label or prefix}")
+
+          package = "kr.lakeview.walk"
+          adb("install", "-r", str(root/"distribution/walk.apk"))
+          for permission in ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]:
+              shell("pm", "grant", package, "android.permission."+permission)
+          shell("am", "force-stop", package)
+          shell("am", "start", "-W", "-n", package+"/.Journal")
+          path = "/sdcard/walk-demo.mp4"
+          rec = subprocess.Popen(["adb","-e","shell","screenrecord","--bit-rate","3000000","--time-limit","150",path])
+          try:
+              time.sleep(1)
+              tap("산책 시작")
+              tap("기록 시작")
+              for lng,lat in [(126.9190,37.5260),(126.9193,37.5263),(126.9196,37.5266),(126.9200,37.5267),(126.9202,37.5264),(126.9200,37.5261),(126.9195,37.5260)]:
+                  adb("emu", "geo", "fix", str(lng), str(lat))
+                  time.sleep(2)
+              tap("지금 산책 종료")
+              tap(prefix=shell("date", "+%Y"))
+              tap("Replay · 다시 재생")
+              for label in ["×2","×4","×8"]:
+                  time.sleep(.8)
+                  tap(label)
+                  tap("Replay · 다시 재생")
+              time.sleep(2)
+          finally:
+              shell("pkill", "-2", "screenrecord")
+              rec.wait(timeout=15)
+          adb("pull",path,str(root/"distribution/walk-demo.mp4"))
+          PYTHON
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          profile: pixel_4
+          script: python3 record_demo.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: walk-android-demo
+          path: distribution/walk-demo.mp4
+          if-no-files-found: error
